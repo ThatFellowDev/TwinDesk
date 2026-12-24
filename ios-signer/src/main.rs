@@ -496,7 +496,7 @@ fn is_twindesk(path: &Path) -> bool {
             return Some(false);
         }
         let mut zip = zip::ZipArchive::new(std::io::BufReader::new(file)).ok()?;
-        let name = (0..zip.len()).filter_map(|i| zip.name_for_index(i).map(str::to_string)).find(|n| {
+        let name = (0..zip.len()).filter_map(|i| zip.name_for_index(i).and_then(Result::ok).map(|n| n.into_owned())).find(|n| {
             let parts: Vec<&str> = n.split('/').collect();
             parts.len() == 3 && parts[0] == "Payload" && parts[1].ends_with(".app") && parts[2] == "Info.plist"
         })?;
@@ -522,7 +522,7 @@ fn marked(src: &Path, tmp: &Path) -> Option<PathBuf> {
     let mut zout = zip::ZipWriter::new(std::fs::File::create(&out).ok()?);
     let mut done = false;
     for i in 0..zin.len() {
-        let name = zin.name_for_index(i)?.to_string();
+        let name = zin.name_for_index(i)?.ok()?.into_owned();
         let parts: Vec<&str> = name.split('/').collect();
         if parts.len() == 3 && parts[0] == "Payload" && parts[1].ends_with(".app") && parts[2] == "Info.plist" {
             let mut raw = Vec::new();
